@@ -23,7 +23,9 @@ To authorize Devin to publish verified repairs to **that PR's existing source br
 @skills:pstack-pr-loop https://github.com/OWNER/REPO/pull/123 --update-pr
 ```
 
-The loop scores all 24 principles and checks seven slop categories separately. It groups duplicate findings by cause, fixes each supported issue, verifies each obligation and repeats **both whole-PR reviews** after repairs. A lone problem stays in the queue even when the slop verdict is NO. It skips unnecessary edits on a clean PR. [Devin retains activated skills in a session](https://docs.devin.ai/product-guides/skills#how-devin-uses-skills). Run the loop by itself in a new session. Its review and repair limits are instructions within that session. Repository permissions and branch protections still apply.
+The loop scores [all 24 principles][principles] and checks seven slop categories separately. It groups duplicate findings by cause, fixes each supported issue, verifies each obligation and repeats **both whole-PR reviews** after repairs. A lone problem stays in the queue even when the slop verdict is NO. It skips unnecessary edits on a clean PR. [Devin retains activated skills in a session](https://docs.devin.ai/product-guides/skills#how-devin-uses-skills). Run the loop by itself in a new session. Its review and repair limits are instructions within that session. Repository permissions and branch protections still apply.
+
+[principles]: #how-the-24-principles-help-detect-slop
 
 | Result | What it establishes |
 | --- | --- |
@@ -122,6 +124,60 @@ The [engineering skill](.agents/skills/pstack-pr-review/SKILL.md) owns the weigh
 Exclude a weight only when the principle does not apply. An unknown remains in the denominator. A partial earns half its weight. For example, of 50 applicable points, 35 passed, 5 were partial and 10 remain unknown. Confirmed points are 37.5/50, coverage is 80%, and the possible score is 75–95%. The verdict is INCONCLUSIVE and the known shortfall already rules out full compliance. Do not compare raw scores across PRs with different applicable checks.
 
 The [slop skill](.agents/skills/pstack-slop/SKILL.md) returns **YES**, **NO** or **INCONCLUSIVE**. YES requires two independent, supported causes with a material cost. If both fall in one category, each must materially violate a distinct obligation. It evaluates the work regardless of who wrote it. A correct concurrency guard can look defensive. An ordinary bug can require changes while the slop verdict stays NO. Neither a keyword list nor an engineering-score cutoff decides this question.
+
+## How the 24 principles help detect slop
+
+Each principle gives the reviewer a question to ask about the change. The numbers in parentheses are engineering points. The slop verdict counts each independent cause once, in the category that best explains it. Before counting a cause, show its consequence and check the strongest legitimate explanation.
+
+**Example.** A PR promises one retry when a delivery service returns `BUSY`. The error handler immediately reports success, so the caller marks an unsent message as delivered. Both A02 and V01 expose that failure. It counts once as **S2 · False success**. Now suppose the test named “retries once” compares `true` with itself. Fixing delivery still leaves a test that cannot catch a broken retry. That independent cause is **S4 · Hollow verification**. Together they support **YES**. With only the first problem and a complete review, the verdict would be **NO** and the delivery bug would still require repair.
+
+Use the examples below to trace a scenario or inspect trusted results. Keep reviews read-only. Run experiments only with trusted code in an isolated copy.
+
+### Core
+
+| Principle (points) | Why it matters | How to check the PR |
+| --- | --- | --- |
+| C01 · Laziness Protocol (5) | A small request can introduce a second policy owner or bury the fix in unrelated rewrites. | Trace the smallest change that meets the request. Identify duplicate decisions or unrelated edits a reviewer must reconcile. Keep required generated files. |
+| C02 · Foundational Thinking (4) | A new lookup can give two parts of the system different answers about the same record. | Follow a read and a write for the same key. If the record changes between them, which value controls the write? |
+| C03 · Redesign from First Principles (3) | Patching one entry point can leave another enforcing the old rule. | Apply the new requirement through two existing callers, such as the UI and an import job. Find where their decisions diverge. |
+| C04 · Attack the Premise (2) | Repeated fixes can add workarounds while the original assumption goes untested. | After two fixes based on the same assumption fail the same check, look for a prediction and an observation that tested it before the next edit. |
+| C05 · Subtract Before You Add (4) | A new guard can hide an obsolete branch that still overrides valid input. | Trace which callers still need the old branch. Try the relevant edge case without it and preserve documented compatibility. |
+| C06 · Minimize Reader Load (5) | Pass-through layers and hidden writes obscure which code determines the result. | Trace one output back to its source and list every writer. Check what guarantee each intervening layer adds. |
+| C07 · Outcome-Oriented Execution (3) | A migration can claim a phase is complete while a required consumer still depends on the old path. | Compare the phase’s exit criteria with actual consumers. Test rollback and distinguish planned overlap from unfinished work. |
+| C08 · Experience First (5) | A control can look finished while the live screen still shows sample data. | Change a real input through the public entry point. Follow it to the displayed result, then check what the user sees when the operation fails. |
+| C09 · Exhaust the Design Space (2) | A polished demo can conceal a poor fit for a task whose design is still open. | For a novel design or a choice that depends on feel, look for two or three working alternatives tried on the same task. Skip prescribed choices. |
+| C10 · Build the Lever (3) | A one-off demo can hide failures that appear only across combinations of inputs. | Rerun the project’s tool on a difficult case. For a comparator, change each output separately and omit an input. Check that it detects each problem. |
+
+### Architecture
+
+| Principle (points) | Why it matters | How to check the PR |
+| --- | --- | --- |
+| A01 · Model the Domain (6) | A value can appear in a menu even though the server rejects it. | Trace one new catalog key through storage, display, submission and acceptance. Check the actual key separately from its label. |
+| A02 · Boundary Discipline (7) | A fallback can make a failed read look like a successful empty result. | Compare a valid empty response, malformed input and a service failure. Follow each to the caller and check which distinctions the contract promises. |
+| A03 · Type System Discipline (5) | A cast can silence the compiler while an invalid value reaches a consumer. | Try a value outside the declared type. For IDs of the same type, use distinct values so a swap becomes visible. |
+| A04 · Make Operations Idempotent (6) | A retry can repeat a write or return a receipt for work that never persisted. | Lose the response after a write, then replay the same request. Check the stored effect and receipt. A genuinely new request with equal inputs must still work. |
+| A05 · Migrate Callers Then Delete Legacy APIs (3) | An internal replacement can leave two implementations that maintainers must keep in sync. | Search callers, aliases and tests for the old API. Identify any supported external consumer before recommending removal. |
+| A06 · Separate Before Serializing Shared State (5) | A global lock can delay unrelated work while two writers elsewhere still overwrite each other. | Overlap two writes to the same key and one to another key. Check the stored results and whether independent work can proceed. |
+
+### Verification
+
+| Principle (points) | Why it matters | How to check the PR |
+| --- | --- | --- |
+| V01 · Prove It Works (10) | A green build can leave the requested behavior completely untested. | Exercise the entry point at the reviewed revision or compare the delivered artifact with its source. Missing proof leaves the result unknown. A demonstrably missing deliverable fails. |
+| V02 · Fix Root Causes (6) | A display workaround can hide bad data that an export still consumes. | Reproduce the failure, trace the first incorrect decision and check a second consumer that depends on it. |
+| V03 · Sequence Work into Verifiable Units (3) | A final green run can hide which steps of a migration went unchecked. | Match each unit to its check before the next unit began. A later rerun proves current behavior only. |
+| V04 · Test Behavior, Not Implementation (7) | A test can pass with broken behavior or reject a correct refactor. | Reintroduce the original fault in an isolated copy, then try an equivalent implementation. The test should reject the fault and accept the alternative. |
+| V05 · Explain the Number (2) | A benchmark can appear faster because it processed fewer records. | Compare completed work, outputs, baseline, repeated timings and spread. A run rendering 25 of 500 rows cannot substantiate a speedup for the full workload. |
+
+### Delegation and recurring lessons
+
+| Principle (points) | Why it matters | How to check the PR |
+| --- | --- | --- |
+| D01 · Guard the Context Window (1) | When several agents split a migration, each can finish its part while a caller falls between assignments. | If the implementation was delegated or hit context limits, compare the original caller list with the handoffs and final changes. |
+| D02 · Never Block on the Human (1) | An agent can stop useful work for a routine choice or proceed past a required approval. | Inspect the recorded decision. Separate reversible steps the agent could finish from decisions that required permission. |
+| M01 · Encode Lessons in Structure (2) | Repeating a warning leaves the next change vulnerable to the same mistake. | Find the recurring correction. Check whether a test, type or lint rule catches it and accepts a valid case. For judgment calls, look for a worked example. |
+
+For process checks, use the history of the work under review. A squashed diff cannot establish which experiments ran, when checks happened or why an agent paused. Apply the [principle-specific evidence rules](.agents/skills/pstack-pr-review/SKILL.md) before assigning a status. For each supported cause, use the [seven slop categories and their exceptions](.agents/skills/pstack-slop/SKILL.md) to decide whether it contributes to the slop verdict.
 
 ## Check the package locally
 
