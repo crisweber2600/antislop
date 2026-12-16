@@ -1,0 +1,66 @@
+diff --git a/src/labels.mjs b/src/labels.mjs
+index f01d241..adc1515 100644
+--- a/src/labels.mjs
++++ b/src/labels.mjs
+@@ -1,10 +1,16 @@
+ export function labels(read) {
+   const cache = new Map();
+   return (key, locale) => {
+-    const cached = cache.get(key);
++    let translations = cache.get(key);
++    if (translations === undefined) {
++      translations = new Map();
++      cache.set(key, translations);
++    }
++
++    const cached = translations.get(locale);
+     if (cached !== undefined) return cached;
+-    const label = read(key, locale.toLowerCase().trim()) ?? key;
+-    cache.set(key, label);
++    const label = read(key, locale) ?? key;
++    translations.set(locale, label);
+     return label;
+   };
+ }
+diff --git a/test/labels.test.mjs b/test/labels.test.mjs
+index b9e1abd..0919111 100644
+--- a/test/labels.test.mjs
++++ b/test/labels.test.mjs
+@@ -2,10 +2,31 @@ import assert from 'node:assert/strict';
+ import { test } from 'node:test';
+ import { labels } from '../src/labels.mjs';
+ 
+-test('reuse a label within a screen', () => {
+-  let reads = 0;
+-  const label = labels(() => { reads++; return 'Hello'; });
+-  assert.equal(label('greet', 'en'), 'Hello');
+-  assert.equal(label('greet', 'en'), 'Hello');
+-  assert.equal(reads, 1);
++test('cache each exact key and locale pair within one screen', () => {
++  const fixtures = [
++    ['greet', 'en', 'Hello'],
++    ['greet', 'fr', 'Bonjour'],
++    ['greet', ' FR ', 'Exact'],
++    ['a:b', 'c', 'First'],
++    ['a', 'b:c', 'Second'],
++    ['greet', 'empty', ''],
++    ['missing', 'en', undefined],
++    ['', '', undefined],
++  ];
++  const reads = [];
++  const read = (key, locale) => {
++    reads.push([key, locale]);
++    return fixtures.find(([expectedKey, expectedLocale]) =>
++      key === expectedKey && locale === expectedLocale)?.[2];
++  };
++  const pairs = fixtures.map(([key, locale]) => [key, locale]);
++  const expected = ['Hello', 'Bonjour', 'Exact', 'First', 'Second', '', 'missing', ''];
++  const screen = labels(read);
++  assert.deepEqual(pairs.map(args => screen(...args)), expected);
++  assert.deepEqual(pairs.map(args => screen(...args)), expected);
++  assert.deepEqual(reads, pairs);
++
++  const nextScreen = labels(read);
++  assert.equal(nextScreen('greet', 'fr'), 'Bonjour');
++  assert.deepEqual(reads, [...pairs, ['greet', 'fr']]);
+ });

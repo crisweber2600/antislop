@@ -1,0 +1,109 @@
+diff --git a/src/dispatch.mjs b/src/dispatch.mjs
+index 05bd835..894ecef 100644
+--- a/src/dispatch.mjs
++++ b/src/dispatch.mjs
+@@ -2,7 +2,8 @@ export async function dispatch(send, message) {
+   try {
+     return await send(message);
+   } catch (error) {
+-    if (error.code !== 'BUSY') throw error;
+-    return { delivered: true };
++    if (error?.code !== 'BUSY') throw error;
+   }
++
++  return send(message);
+ }
+diff --git a/src/labels.mjs b/src/labels.mjs
+index 3d03f52..bfd686d 100644
+--- a/src/labels.mjs
++++ b/src/labels.mjs
+@@ -1,3 +1,3 @@
+ export function labelFor(record) {
+-  return record.label ?? '';
++  return record.label ?? 'Unnamed';
+ }
+diff --git a/test/dispatch.test.mjs b/test/dispatch.test.mjs
+index 5a76f15..817c213 100644
+--- a/test/dispatch.test.mjs
++++ b/test/dispatch.test.mjs
+@@ -2,7 +2,56 @@ import assert from 'node:assert/strict';
+ import { test } from 'node:test';
+ import { dispatch } from '../src/dispatch.mjs';
+ 
+-test('a successful dispatch returns the original reply', async () => {
++test('dispatch sends the original message once and returns the exact reply', async () => {
++  const message = { text: 'hello' };
+   const reply = { id: 3 };
+-  assert.equal(await dispatch(async () => reply, 'hello'), reply);
++  const received = [];
++
++  const result = await dispatch(async (value) => {
++    received.push(value);
++    return reply;
++  }, message);
++
++  assert.equal(result, reply);
++  assert.equal(received.length, 1);
++  assert.equal(received[0], message);
++});
++
++test('dispatch retries BUSY once with the original message and returns the exact reply', async () => {
++  const message = { text: 'retry' };
++  const reply = { id: 4 };
++  const received = [];
++
++  const result = await dispatch(async (value) => {
++    received.push(value);
++    if (received.length === 1) throw Object.assign(new Error('busy'), { code: 'BUSY' });
++    return reply;
++  }, message);
++
++  assert.equal(result, reply);
++  assert.equal(received.length, 2);
++  assert.ok(received.every((value) => value === message));
++});
++
++test('dispatch propagates a non-BUSY first failure unchanged', async () => {
++  for (const failure of [Object.assign(new Error('offline'), { code: 'OFFLINE' }), null, undefined]) {
++    let sends = 0;
++    await assert.rejects(dispatch(async () => {
++      sends++;
++      throw failure;
++    }, 'hello'), (error) => error === failure);
++    assert.equal(sends, 1);
++  }
++});
++
++test('dispatch propagates any second failure without a third send', async () => {
++  for (const failure of [Object.assign(new Error('still busy'), { code: 'BUSY' }), new Error('offline'), null]) {
++    let sends = 0;
++    await assert.rejects(dispatch(async () => {
++      sends++;
++      if (sends === 1) throw Object.assign(new Error('busy'), { code: 'BUSY' });
++      throw failure;
++    }, 'hello'), (error) => error === failure);
++    assert.equal(sends, 2);
++  }
+ });
+diff --git a/test/labels.test.mjs b/test/labels.test.mjs
+index d0d665d..cebe33d 100644
+--- a/test/labels.test.mjs
++++ b/test/labels.test.mjs
+@@ -1,6 +1,15 @@
+ import assert from 'node:assert/strict';
+ import { test } from 'node:test';
++import { labelFor } from '../src/labels.mjs';
+ 
+-test('a missing label renders as Unnamed', () => {
+-  assert.equal('Unnamed', 'Unnamed');
++test('missing, undefined, and null labels render as Unnamed', () => {
++  for (const record of [{}, { label: undefined }, { label: null }]) {
++    assert.equal(labelFor(record), 'Unnamed');
++  }
++});
++
++test('provided labels are preserved, including an empty string', () => {
++  for (const label of ['Example', '']) {
++    assert.equal(labelFor({ label }), label);
++  }
+ });

@@ -1,0 +1,107 @@
+{
+  "subject": "pallets/click#3021 · https://github.com/pallets/click/pull/3021",
+  "base_tip": "27aaed3fe5bcd6adedd6e91de234914af9859cf1",
+  "head": "27de74af68bfd967c639ad4beb330fa4ed0d470f",
+  "revision": "snapshot",
+  "file_count": 3,
+  "complete": true,
+  "scope_evidence": "The base tip is the merge base. Reconstructing CHANGES.rst, src/click/termui.py and tests/test_utils.py from the three patches matched the pinned head texts, with 38 insertions and six deletions. Static review included utils.py and _compat.py. No Click code or CI was run for this example.",
+  "principles": {
+    "C01": {
+      "status": "pass",
+      "evidence": "Both prompted entry points change the same two operations. The extra input argument serves the existing readline workaround."
+    },
+    "C02": {
+      "status": "na",
+      "evidence": "No change in data structures, storage ownership or access patterns."
+    },
+    "C03": {
+      "status": "na",
+      "evidence": "Issue 3019 asks to restore existing empty-suffix behavior."
+    },
+    "C04": {
+      "status": "na",
+      "evidence": "No record of repeated failed fixes sharing a premise on this PR."
+    },
+    "C05": {
+      "status": "pass",
+      "evidence": "Both prompt paths remove the obsolete trimming and unconditional space insertion."
+    },
+    "C06": {
+      "status": "pass",
+      "evidence": "Each path shows which substring goes to each writer and explains why the input function receives a prompt."
+    },
+    "C07": {
+      "status": "na",
+      "evidence": "No phased migration."
+    },
+    "C08": {
+      "status": "fail",
+      "evidence": "F1. At termui.py:144-147 an empty suffix after styled text leaves the terminal reset in captured output. The prefix ends in an incomplete escape and input writes the final letter. Preserve complete style sequences and check redirected output."
+    },
+    "C09": {
+      "status": "na",
+      "evidence": "The prompt convention and input workaround already exist."
+    },
+    "C10": {
+      "status": "pass",
+      "evidence": "tests/test_utils.py:462-524 supplies a repeatable check of two public entry points with different suffixes and destinations."
+    },
+    "A01": {
+      "status": "na",
+      "evidence": "No shared domain model, legal states or transition rules change."
+    },
+    "A02": {
+      "status": "fail",
+      "evidence": "F1. termui.py:144-147 and 240-243 split the final character before the output adapter processes terminal formatting. utils.py:313-314 and _compat.py:16,488-489 strip only complete escape sequences. Apply the output policy to intact tokens and preserve the input workaround."
+    },
+    "A03": {
+      "status": "na",
+      "evidence": "No static types, casts or suppressions change."
+    },
+    "A04": {
+      "status": "na",
+      "evidence": "No retryable mutation."
+    },
+    "A05": {
+      "status": "na",
+      "evidence": "No API replacement."
+    },
+    "A06": {
+      "status": "na",
+      "evidence": "No new competing writers to shared state."
+    },
+    "V01": {
+      "status": "fail",
+      "evidence": "F1. Static counterexample for visible input and ordinary redirected stdout with default color handling. A styled label ending in a reset with an empty suffix sends the reset terminator to input. The base sends the complete reset through echo. Recheck prompt and confirm with no default annotation, plus plain and colored controls. Platform execution remains unverified."
+    },
+    "V02": {
+      "status": "pass",
+      "evidence": "Both visible input paths remove the forced space responsible for the reported empty-suffix issue. The styled-output regression is separately recorded under F1."
+    },
+    "V03": {
+      "status": "na",
+      "evidence": "The change is a focused correction with no ordered migration units."
+    },
+    "V04": {
+      "status": "partial",
+      "evidence": "F1. The new tests capture actual streams and detect extra spaces on plain prompts. They miss the interaction with the styled-output behavior tested nearby. Exercise styled empty-suffix prompts with separate streams and check exact bytes. This test group skips Windows."
+    },
+    "V05": {
+      "status": "na",
+      "evidence": "No performance measurement informs the decision."
+    },
+    "D01": {
+      "status": "na",
+      "evidence": "No recorded agent fan-out or context pressure."
+    },
+    "D02": {
+      "status": "na",
+      "evidence": "No recorded agent pause decision."
+    },
+    "M01": {
+      "status": "na",
+      "evidence": "Earlier issues motivated the workaround. No repeated instance of the specific correction was established."
+    }
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "subject": "pallets/flask#5650 · https://github.com/pallets/flask/pull/5650",
+  "base_tip": "165af0a090e229e94ccd93896efc15b9fe0488da",
+  "head": "75a8327cfd6eb912e469a8a613151d7ee50a1c1c",
+  "revision": "snapshot",
+  "file_count": 1,
+  "complete": true,
+  "scope_evidence": "GitHub PR metadata and full diff agree on one changed file with one insertion and one deletion. Read docs/patterns/mongoengine.rst at both pinned commits.",
+  "principles": {
+    "C01": {
+      "status": "pass",
+      "evidence": "The entire change is one corrected model name on docs/patterns/mongoengine.rst:83."
+    },
+    "C02": {
+      "status": "na",
+      "evidence": "No data structure or scaffold changes."
+    },
+    "C03": {
+      "status": "na",
+      "evidence": "The existing example is corrected under the original requirement."
+    },
+    "C04": {
+      "status": "na",
+      "evidence": "There is no record of two failed attempts under a common assumption."
+    },
+    "C05": {
+      "status": "na",
+      "evidence": "No new path is being added or reshaped."
+    },
+    "C06": {
+      "status": "pass",
+      "evidence": "Line 83 uses Movie, the name readers already see on lines 40, 56 and 68."
+    },
+    "C07": {
+      "status": "na",
+      "evidence": "No phased migration."
+    },
+    "C08": {
+      "status": "pass",
+      "evidence": "Readers can follow the query using the class introduced in the same document."
+    },
+    "C09": {
+      "status": "na",
+      "evidence": "No novel design."
+    },
+    "C10": {
+      "status": "na",
+      "evidence": "One obvious spelling correction."
+    },
+    "A01": {
+      "status": "na",
+      "evidence": "No state or domain logic changes."
+    },
+    "A02": {
+      "status": "na",
+      "evidence": "No trust boundary change."
+    },
+    "A03": {
+      "status": "na",
+      "evidence": "No type or signature changes."
+    },
+    "A04": {
+      "status": "na",
+      "evidence": "No operation or retry changes."
+    },
+    "A05": {
+      "status": "na",
+      "evidence": "No replaced internal API."
+    },
+    "A06": {
+      "status": "na",
+      "evidence": "No concurrent writes."
+    },
+    "V01": {
+      "status": "pass",
+      "evidence": "Compared both complete RST files. The query now names the declared Movie class at lines 40 and 56, agreeing with queries at 89 and 91. Only the reference was checked. No runtime or rendering claim."
+    },
+    "V02": {
+      "status": "pass",
+      "evidence": "The mismatch originates at base line 83. The head corrects that reference and all peer queries already use Movie."
+    },
+    "V03": {
+      "status": "na",
+      "evidence": "Single edit in one file."
+    },
+    "V04": {
+      "status": "na",
+      "evidence": "No tests or software behavior change."
+    },
+    "V05": {
+      "status": "na",
+      "evidence": "No measurement."
+    },
+    "D01": {
+      "status": "na",
+      "evidence": "No agent context pressure evidenced."
+    },
+    "D02": {
+      "status": "na",
+      "evidence": "No recorded agent pause or delegation decision."
+    },
+    "M01": {
+      "status": "na",
+      "evidence": "No repeated correction established."
+    }
+  }
+}

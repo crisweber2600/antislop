@@ -1,0 +1,81 @@
+diff --git a/src/labels.mjs b/src/labels.mjs
+index f01d241..8d750e7 100644
+--- a/src/labels.mjs
++++ b/src/labels.mjs
+@@ -1,10 +1,17 @@
+ export function labels(read) {
+   const cache = new Map();
+   return (key, locale) => {
+-    const cached = cache.get(key);
++    let translations = cache.get(key);
++    if (translations === undefined) {
++      translations = new Map();
++      cache.set(key, translations);
++    }
++
++    const cached = translations.get(locale);
+     if (cached !== undefined) return cached;
+-    const label = read(key, locale.toLowerCase().trim()) ?? key;
+-    cache.set(key, label);
++
++    const label = read(key, locale) ?? key;
++    translations.set(locale, label);
+     return label;
+   };
+ }
+diff --git a/test/labels.test.mjs b/test/labels.test.mjs
+index b9e1abd..f625bb1 100644
+--- a/test/labels.test.mjs
++++ b/test/labels.test.mjs
+@@ -9,3 +9,51 @@ test('reuse a label within a screen', () => {
+   assert.equal(label('greet', 'en'), 'Hello');
+   assert.equal(reads, 1);
+ });
++
++test('cache opaque key and locale pairs independently', () => {
++  const inputs = [
++    ['greet', 'en', 'Hello'],
++    ['greet', 'fr', 'Bonjour'],
++    ['greet', ' FR ', 'Exact'],
++    ['greet', 'FR', 'Uppercase'],
++    ['greet', 'fr ', 'Trailing space'],
++    [' greet', 'en', 'Leading space'],
++    ['a|b', 'c', 'First'],
++    ['a', 'b|c', 'Second'],
++  ];
++  const calls = [];
++  const label = labels((key, locale) => {
++    calls.push([key, locale]);
++    return inputs.find(([inputKey, inputLocale]) => key === inputKey && locale === inputLocale)?.[2];
++  });
++
++  for (let round = 0; round < 2; round++) {
++    for (const [key, locale, translation] of inputs) {
++      assert.equal(label(key, locale), translation);
++    }
++  }
++  assert.deepEqual(calls, inputs.map(([key, locale]) => [key, locale]));
++});
++
++test('cache empty and missing translations only within their screen', () => {
++  const calls = [];
++  const read = (key, locale) => {
++    calls.push([key, locale]);
++    return locale === 'translated' ? '' : undefined;
++  };
++  const firstScreen = labels(read);
++  const secondScreen = labels(read);
++
++  for (const screen of [firstScreen, secondScreen]) {
++    for (let round = 0; round < 2; round++) {
++      assert.equal(screen('fallback', 'missing'), 'fallback');
++      assert.equal(screen('fallback', 'translated'), '');
++    }
++  }
++  assert.deepEqual(calls, [
++    ['fallback', 'missing'],
++    ['fallback', 'translated'],
++    ['fallback', 'missing'],
++    ['fallback', 'translated'],
++  ]);
++});

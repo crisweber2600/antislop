@@ -1,0 +1,11 @@
+# Local validation notes and Python caches
+/WORKLOG.md
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Local environment settings
+.env
+.env.*
+!.env.example

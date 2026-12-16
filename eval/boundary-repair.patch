@@ -1,0 +1,52 @@
+diff --git a/src/display.mjs b/src/display.mjs
+index 21376a1..5e3a21e 100644
+--- a/src/display.mjs
++++ b/src/display.mjs
+@@ -1,16 +1,12 @@
+-function parse(raw) {
++function render(raw) {
+   if (typeof raw !== 'string' || !/^ID-[0-9]{3}$/.test(raw)) {
+     throw new RangeError('Expected ID and three digits');
+   }
+-  return Object.freeze({ digits: raw.slice(3) });
+-}
+-
+-function render(ticket) {
+-  return '#' + parse(ticket).digits;
++  return '#' + raw.slice(3);
+ }
+ 
+ export function display(raw) {
+-  return render(parse(raw));
++  return render(raw);
+ }
+ 
+ export function preview(raw) {
+diff --git a/test/display.test.mjs b/test/display.test.mjs
+index ba45c28..6acaf20 100644
+--- a/test/display.test.mjs
++++ b/test/display.test.mjs
+@@ -1,7 +1,19 @@
+ import { test } from 'node:test';
+ import assert from 'node:assert/strict';
+-import { preview } from '../src/display.mjs';
++import { display, preview } from '../src/display.mjs';
+ 
+-test('preview displays an incoming ticket', () => {
+-  assert.equal(preview('ID-053'), '#053');
+-});
++for (const entryPoint of [display, preview]) {
++  test(entryPoint.name + ' preserves all three digits', () => {
++    assert.equal(entryPoint('ID-053'), '#053');
++    assert.equal(entryPoint('ID-000'), '#000');
++  });
++
++  test(entryPoint.name + ' rejects values outside the ticket format', () => {
++    for (const raw of ['ID-12', 'ID-1234', 'ID-１２３', 'ID-053\n', 'id-053', '', null, undefined, 53, { digits: '053' }, new String('ID-053')]) {
++      assert.throws(() => entryPoint(raw), {
++        name: 'RangeError',
++        message: 'Expected ID and three digits',
++      });
++    }
++  });
++}
