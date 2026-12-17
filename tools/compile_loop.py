@@ -95,7 +95,13 @@ def render() -> str:
         r"^- \*\*([A-Z]+)\*\*", paragraphs[1], re.MULTILINE
     ) != ["YES", "NO", "INCONCLUSIVE"]:
         raise ValueError("Unexpected structure under ## Decide independently")
+    proof = section(skill("regression"), "## Regression proof")
+    if len(proof.splitlines()) != 5 or any(
+        not line.startswith(f"{number}. ") for number, line in enumerate(proof.splitlines(), 1)
+    ):
+        raise ValueError("Expected regression proof steps 1 through 5")
     blocks = {
+        "regression": proof,
         "engineering": table(review, "## Weigh every principle",
                              ["ID", "PStack principle", "Weight", "When it applies and what to check"],
                              PRINCIPLES),

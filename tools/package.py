@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "dist" / "pstack-devin.zip"
 LOOP_DEST = DEST.with_name("pstack-pr-loop.zip")
+REGRESSION_DEST = DEST.with_name("pstack-regression.zip")
 SKILLS = ".agents/skills/"
 MAIN = SKILLS + "pstack-pr-review/"
 SLOP = SKILLS + "pstack-slop/"
@@ -21,16 +22,18 @@ FIX_PR = SKILLS + "pstack-fix-pr/"
 FIX_SLOP = SKILLS + "pstack-fix-slop/"
 VERIFY = SKILLS + "pstack-verify-fix/"
 LOOP = SKILLS + "pstack-pr-loop/"
-FOLDERS = (MAIN, SLOP, FIX_PR, FIX_SLOP, VERIFY, LOOP)
+REGRESSION = SKILLS + "pstack-regression/"
+FOLDERS = (MAIN, SLOP, FIX_PR, FIX_SLOP, VERIFY, REGRESSION, LOOP)
 EXAMPLE = "examples/flask-5650.json"
 CODE_EXAMPLE = "examples/click-3021.json"
 FILES = [
-    "README.md", "RESEARCH.md", EXAMPLE, CODE_EXAMPLE,
+    "README.md", "RESEARCH.md", "REGRESSION.md", EXAMPLE, CODE_EXAMPLE,
     *(folder + name for folder in FOLDERS for name in ("LICENSE", "SKILL.md")),
     MAIN + "scripts/grade.py", MAIN + "scripts/snapshot.py",
     LOOP + "LICENSE-cursor-team-kit",
 ]
 LOOP_FILES = ["START-HERE.md", *(name for name in FILES if name.startswith(LOOP))]
+REGRESSION_FILES = ["REGRESSION.md", *(name for name in FILES if name.startswith(REGRESSION))]
 
 
 def build(files=FILES):
@@ -48,10 +51,12 @@ def build(files=FILES):
     return output.getvalue()
 
 
-def check_skills(base, standalone=False):
-    guide = (base / ("START-HERE.md" if standalone else "README.md")).read_text(encoding="utf-8")
+def check_skills(base, files=FILES):
+    guide = (base / files[0]).read_text(encoding="utf-8")
     bodies = {}
-    for path in ((LOOP,) if standalone else FOLDERS):
+    for path in FOLDERS:
+        if path + "SKILL.md" not in files:
+            continue
         skill = base / path / "SKILL.md"
         name = skill.parent.name
         header = skill.read_text(encoding="utf-8").split("---\n", 2)
@@ -60,10 +65,12 @@ def check_skills(base, standalone=False):
         if f"@skills:{name} " not in guide:
             raise ValueError(f"missing invocation for {name}")
         triggers = [line for line in header[1].splitlines() if line.lstrip().startswith("triggers:")]
-        if path in (FIX_PR, FIX_SLOP, LOOP) and triggers != ['triggers: ["user"]']:
+        if path in (FIX_PR, FIX_SLOP, REGRESSION, LOOP) and triggers != ['triggers: ["user"]']:
             raise ValueError(f"missing explicit invocation for {name}")
         bodies[path] = header[2]
-    if standalone:
+    if not bodies:
+        raise ValueError("missing skills in package")
+    if files != FILES:
         return
     for review, repair, count in ((MAIN, FIX_PR, 24), (SLOP, FIX_SLOP, 7)):
         def ids(path):
@@ -82,8 +89,8 @@ def smoke_test(payload, files=FILES):
         for name in files:
             if (base / name).read_bytes() != (ROOT / name).read_bytes():
                 raise ValueError(f"mismatched file {name}")
-        check_skills(base, standalone=files == LOOP_FILES)
-        if files == LOOP_FILES:
+        check_skills(base, files)
+        if files != FILES:
             return
         grade = [sys.executable, "-I", MAIN + "scripts/grade.py"]
         report = json.loads(subprocess.check_output([*grade, EXAMPLE], cwd=folder))
@@ -111,7 +118,8 @@ def smoke_test(payload, files=FILES):
 
 
 if __name__ == "__main__":
-    releases = [(dest, files, build(files)) for dest, files in ((DEST, FILES), (LOOP_DEST, LOOP_FILES))]
+    packages = ((DEST, FILES), (LOOP_DEST, LOOP_FILES), (REGRESSION_DEST, REGRESSION_FILES))
+    releases = [(dest, files, build(files)) for dest, files in packages]
     for dest, files, payload in releases:
         smoke_test(payload, files)
     DEST.parent.mkdir(exist_ok=True)

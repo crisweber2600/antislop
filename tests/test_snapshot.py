@@ -73,7 +73,7 @@ class SnapshotTests(unittest.TestCase):
     def test_documented_inspection_preserves_index_after_reversion(self):
         flags = "--no-optional-locks --no-replace-objects -c diff.autoRefreshIndex=false"
         skills = list(SCRIPT.parents[2].glob("*/SKILL.md"))
-        self.assertEqual(len(skills), 6)
+        self.assertEqual(len(skills), 7)
         for path in skills:
             self.assertIn(f"git {flags}", path.read_text(encoding="utf-8"))
         index = self.repo / ".git" / "index"

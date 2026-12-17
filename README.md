@@ -4,8 +4,9 @@
 
 Install **one** package. Extract the ZIP into a staging folder. Enable hidden files to see `.agents`. Check for existing skills with the same names.
 
-- **pstack-pr-loop.zip** contains [the standalone skill](.agents/skills/pstack-pr-loop/SKILL.md), its licenses and a start guide. It includes all five procedures and needs no sibling skills or Python helpers.
-- **pstack-devin.zip** includes the same loop plus the five individual skills, optional Python helpers, two examples and this guide. Copy all six skill folders for separate access to each step.
+- **pstack-pr-loop.zip** contains [the standalone loop](.agents/skills/pstack-pr-loop/SKILL.md), its licenses and a start guide. It includes the core regression checks and needs no sibling skills or Python helpers.
+- **pstack-regression.zip** contains [the focused regression tester](.agents/skills/pstack-regression/SKILL.md), its license and a [guide with a worked example](REGRESSION.md). Use it to investigate unintended consequences without changing product code.
+- **pstack-devin.zip** includes the same loop plus the six individual skills, optional Python helpers, two examples and this guide. Copy all seven skill folders for separate access to each step.
 
 For a personal installation, open [Devin Customize](https://docs.devin.ai/product-guides/skills), choose **Skills → Myself** and create a skill with the complete contents of `.agents/skills/pstack-pr-loop/SKILL.md`, including the YAML header. Keep the license files. For repository installation, commit the desired skill folders with their licenses under `.agents/skills/` in a trusted repository Devin will clone.
 
@@ -23,7 +24,7 @@ To authorize Devin to publish verified repairs to **that PR's existing source br
 @skills:pstack-pr-loop https://github.com/OWNER/REPO/pull/123 --update-pr
 ```
 
-The loop scores [all 24 principles][principles] and checks seven slop categories separately. It groups duplicate findings by cause, fixes each supported issue, verifies each obligation and repeats **both whole-PR reviews** after repairs. A lone problem stays in the queue even when the slop verdict is NO. It skips unnecessary edits on a clean PR. [Devin retains activated skills in a session](https://docs.devin.ai/product-guides/skills#how-devin-uses-skills). Run the loop by itself in a new session. Its review and repair limits are instructions within that session. Repository permissions and branch protections still apply.
+The loop scores [all 24 principles][principles] and checks seven slop categories separately. It groups duplicate findings by cause, fixes each supported issue, verifies each obligation and repeats **both whole-PR reviews and regression probes** after repairs. A lone problem stays in the queue even when the slop verdict is NO. It skips unnecessary edits on a clean PR. [Devin retains activated skills in a session](https://docs.devin.ai/product-guides/skills#how-devin-uses-skills). Run the loop by itself in a new session. Its review and repair limits are instructions within that session. Repository permissions and branch protections still apply.
 
 [principles]: #how-the-24-principles-help-detect-slop
 
@@ -45,6 +46,20 @@ For a hosted pass the loop checks which revision, policy and check source the pr
 ### Working with an existing checkout
 
 The loop preserves unrelated edits and records the proposed files in a manifest. For a checkout with work in progress, use an isolated copy when possible. Local tests found that even an early Git status check can refresh index metadata while staged content stays the same. Skill instructions cannot enforce the order in which a host first inspects a repository. If exact preservation matters, capture the index digest outside the session before the first Git command and compare it again afterward. Never restore a saved index over concurrent work.
+
+## Test for unintended consequences
+
+**What used to work that this change might break?** Use the [regression skill](.agents/skills/pstack-regression/SKILL.md) in a fresh session. It can start from a PR, two commits or pending local changes without a previous review.
+
+```text
+@skills:pstack-regression https://github.com/OWNER/REPO/pull/123
+```
+
+The skill follows changed decisions into unchanged consumers. It compares the same probe on both versions and reports actual values, side effects, failures and remaining gaps. For example, a new label can display correctly while a downstream importer still expects an old JSON key. A green test of the label alone would miss that regression.
+
+The default leaves the checkout untouched. Add `--add-tests` to keep focused tests locally, including a failing test for a demonstrated regression. For product repairs use `pstack-pr-loop`. The loop runs the core regression procedure on each round and withholds a pass for material gaps in proof.
+
+See [invocation examples and a before-and-after report](REGRESSION.md). To reproduce the example from a source checkout with Git and Python 3.10+, run `python -B -m unittest discover -s tests -p test_regression_lab.py -v`. The [fixture](https://github.com/crisweber2600/antislop/blob/main/eval/regression_lab.py) includes both a broken and a compatible version of the same change.
 
 ## Run only one review
 
@@ -96,7 +111,7 @@ Use a fresh Devin session with the original report and the target working copy a
 @skills:pstack-verify-fix Compare the original report and reviewed revision with the attached candidate patch. Recheck F1 and F3 independently.
 ```
 
-All three skills that can edit files use Devin's [explicit user trigger](https://docs.devin.ai/product-guides/skills#what-devin-loads-from-a-skill-file). Keep the frontmatter intact. Use only the read-only reviewers for automatic findings. When using separate commands, run a repair in a separate session because earlier instructions stay active. Provide the resulting patch, including new files, to the verifier along with the original comparison. An unpublished repair is visible only where its files are available.
+All skills that can edit files use Devin's [explicit user trigger](https://docs.devin.ai/product-guides/skills#what-devin-loads-from-a-skill-file). Keep the frontmatter intact. Use only the read-only reviewers for automatic findings. When using separate commands, run a repair in a separate session because earlier instructions stay active. Provide the resulting patch, including new files, to the verifier along with the original comparison. An unpublished repair is visible only where its files are available.
 
 If you explicitly request only a regression test, a newly failing assertion may be the intended deliverable. The repair should report **regression reproduced, product fix open**, leave the implementation alone and show the expected and actual results.
 
