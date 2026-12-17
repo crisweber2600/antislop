@@ -8,8 +8,8 @@ Use the [skill map][map] to choose a command and see how it works.
 
 Install **one** package. Extract the ZIP into a staging folder. Enable hidden files to see `.agents`. Check for existing skills with the same names.
 
-- **pstack-pr-loop.zip** contains [the standalone loop](.agents/skills/pstack-pr-loop/SKILL.md), its licenses and a start guide. It includes the core regression checks and needs no sibling skills or Python helpers.
-- **pstack-regression.zip** contains [the focused regression tester](.agents/skills/pstack-regression/SKILL.md), its license and a [guide with a worked example](REGRESSION.md). Use it to investigate unintended consequences without changing product code.
+- **pstack-pr-loop.zip** contains [the standalone loop](.agents/skills/pstack-pr-loop/SKILL.md), its licenses and a start guide. It includes blast radius analysis and regression tests on every round and needs no sibling skills or Python helpers.
+- **pstack-regression.zip** contains [the combined blast radius and regression skill](.agents/skills/pstack-regression/SKILL.md), its license and a [guide with a worked example](REGRESSION.md). Use it to investigate unintended consequences without changing product code.
 - **pstack-devin.zip** includes the same loop plus the six individual skills, optional Python helpers, two examples and this guide. Copy all seven skill folders for separate access to each step.
 
 For a personal installation, open [Devin Customize](https://docs.devin.ai/product-guides/skills), choose **Skills → Myself** and create a skill with the complete contents of `.agents/skills/pstack-pr-loop/SKILL.md`, including the YAML header. Keep the license files. For repository installation, commit the desired skill folders with their licenses under `.agents/skills/` in a trusted repository Devin will clone.
@@ -64,7 +64,7 @@ flowchart LR
     goal --> review["Review a change"]
     review -->|24 principles| engineering(["pstack-pr-review"])
     review -->|Slop judgment| slop(["pstack-slop"])
-    review -->|Unintended effects| regression(["pstack-regression"])
+    review -->|Blast radius and tests| regression(["pstack-regression"])
     goal --> repair["Fix selected findings"]
     repair -->|Engineering| fix(["pstack-fix-pr"])
     repair -->|Slop| cleanup(["pstack-fix-slop"])
@@ -76,7 +76,7 @@ Open a workflow diagram and its instructions below.
 | Task | Skills |
 | --- | --- |
 | Run the full cycle | [Review, repair and repeat](.agents/skills/pstack-pr-loop/SKILL.md) |
-| Review a change | [Engineering](.agents/skills/pstack-pr-review/SKILL.md) · [Slop](.agents/skills/pstack-slop/SKILL.md) · [Regression testing and proof](.agents/skills/pstack-regression/SKILL.md) |
+| Review a change | [Engineering](.agents/skills/pstack-pr-review/SKILL.md) · [Slop](.agents/skills/pstack-slop/SKILL.md) · [Blast radius and regression testing](.agents/skills/pstack-regression/SKILL.md) |
 | Fix selected findings | [Engineering repairs](.agents/skills/pstack-fix-pr/SKILL.md) · [Slop repairs](.agents/skills/pstack-fix-slop/SKILL.md) |
 | Recheck a repair | [Independent verification](.agents/skills/pstack-verify-fix/SKILL.md) |
 
@@ -88,11 +88,13 @@ Open a workflow diagram and its instructions below.
 @skills:pstack-regression https://github.com/OWNER/REPO/pull/123
 ```
 
-The skill follows changed decisions into unchanged consumers. It compares the same probe on both versions and reports actual values, side effects, failures and remaining gaps. For example, a new label can display correctly while a downstream importer still expects an old JSON key. A green test of the label alone would miss that regression.
+One invocation runs both phases. **Blast radius** traces changed decisions into unchanged consumers, ranks the risks and identifies the assumption that matters most. **Regression testing** tries to disprove that assumption on the baseline and candidate. Each material risk gets a test result, evidence ruling out the failure path, or an open question that prevents a clean verdict.
 
-The default leaves the checkout untouched. Add `--add-tests` to keep focused tests locally, including a failing test for a demonstrated regression. For product repairs use `pstack-pr-loop`. The loop runs the core regression procedure on each round and withholds a pass for material gaps in proof.
+For example, a carrier might read a display label instead of the original parcel ID. Both fields exist and the UI works. The blast radius analysis finds the configuration that selects a field. Testing a lowercase ID through the actual carrier exposes the silent change.
 
-See [invocation examples and a before-and-after report](REGRESSION.md). To reproduce the example from a source checkout with Git and Python 3.10+, run `python -B -m unittest discover -s tests -p test_regression_lab.py -v`. The [fixture](https://github.com/crisweber2600/antislop/blob/main/eval/regression_lab.py) includes both a broken and a compatible version of the same change.
+The default leaves the checkout untouched. Add `--add-tests` to keep focused tests locally, including a failing test for a demonstrated regression. For product repairs use `pstack-pr-loop`. It carries the same risk IDs through repair, maps any new downstream effects and retests before passing. Neither command requires a separate Blast Radius installation.
+
+See [invocation examples and a before-and-after report](REGRESSION.md). To reproduce the example from a source checkout with Git and Python 3.10+, run `python -B -m unittest discover -s tests -p test_regression_lab.py -v`. The [fixture](https://github.com/crisweber2600/antislop/blob/main/eval/regression_lab.py) includes two compatible changes, a missing key and a silent configuration error.
 
 ## Run only one review
 

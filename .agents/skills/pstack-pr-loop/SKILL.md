@@ -1,6 +1,6 @@
 ---
 name: pstack-pr-loop
-description: Review a PR against PStack principles and slop signals, test for regressions, repair findings and recheck until clean, blocked or stalled. Explicit user invocation only. Read before running Git, including status.
+description: Review a PR against PStack principles and slop signals, map its blast radius, test regressions, repair findings and recheck until clean, blocked or stalled. Explicit user invocation only. Read before running Git, including status.
 triggers: ["user"]
 ---
 
@@ -13,8 +13,9 @@ triggers: ["user"]
 ```mermaid
 flowchart TD
     accTitle: Review, repair and repeat on the current candidate
-    accDescr: Run engineering, slop and regression checks on every revision. Verify repairs and repeat the full review. Publishing requires explicit authorization and a new review of the remote revision.
-    pin["Pin base and candidate"] --> review["Check engineering, slop and regressions"]
+    accDescr: Map the blast radius, test each material risk and run both reviews on every revision. Verify repairs and repeat. Publishing requires explicit authorization and a new review of the remote revision.
+    pin["Pin base and candidate"] --> radius["Map the blast radius"]
+    radius --> review["Test risks and review engineering and slop"]
     review --> queue["Group findings by cause and recheck prior fixes"]
     queue -->|Safe work remains| fix["Gather proof or fix locally and verify"]
     fix --> pin
@@ -41,7 +42,7 @@ flowchart TD
 ## Run these phases repeatedly
 
 1. **Freeze a candidate.** Record full target and original head IDs. Distinguish staged and working versions. Include requested local changes. Exclude unrelated work. For local edits generate a JSON manifest using trusted tools. Give full base and reviewed head IDs. Record every proposed change from base, including untracked additions, with path, action, Git mode and SHA-256 of final bytes including uncommitted repairs. For deletions give old mode without digest. Hash link text and record submodule commits. Reconcile renames, binaries, generated outputs and changes hidden by attributes. Discard failed tools’ partial output. Resolve truncation and pagination. Empty or materially incomplete comparisons cannot pass.
-2. **Run both full reviews and regression proof, read-only.** Compare the entire proposal to its actual base every round. Judge engineering and slop separately. Run the regression procedure below in isolated copies before scoring. Check interactions with other supported modes. Verify data and documentation against their source. A build alone cannot establish runtime success.
+2. **Map the blast radius, test and review, read-only.** Compare the entire proposal to its actual base every round. Run both phases below in isolated copies before scoring. Include new consumers affected by the repairs and retest old risks. Check interactions with other supported modes. Verify data and documentation against their source. Judge engineering and slop separately. A build alone cannot establish runtime success.
 3. **Build one queue.** Record all 24 weighted rows with evidence before repair. Include partials, failures, proof gaps, isolated slop findings even under NO, ordinary defects and failed checks. Route REGRESSION and UNMET to engineering repair, material UNPROVEN to evidence gathering. Prefix IDs by review. Match by contract, mechanism and location across rounds. Merge duplicate causes, retaining all source IDs and obligations. Carry unresolved findings forward. Require contrary evidence for withdrawals.
 4. **Repair every confirmed cause.** Prioritize wrong results, unsafe effects and lost data. Follow both repair tables. Reproduce each failure or structural cost. Make minimal complete corrections. Add regressions alongside existing valid tests. Never swap their inputs, weaken protection or change rules, requirements, exclusions or review tools to pass. Seek missing proof. Never invent verification. Preserve justified code. Continue independent safe work around blockers. Keep one writer.
 5. **Verify, read-only.** Verify every prior obligation. Use a fresh reviewer if available and authorized, otherwise perform and disclose separate self-verification. Run relevant project checks, inspect the repair delta and account for unrelated edits. Queue new regressions. Distinguish missing evidence, failed tests and unrelated baseline failures. Never certify a failing required check.
@@ -60,15 +61,22 @@ For hosted checks confirm the evaluated revision, including test merges and curr
 
 Lead with the stop condition. Identify PR, base, original and final heads, publication state and verification method. For local edits **in the final response** link the generated manifest outside the checkout or include verbatim tool output. Never retype digests. Tabulate both verdicts, score, coverage, open IDs, repairs and tests per round. Include the final 24-row ledger or its location, anchored dispositions with before/after evidence, skipped checks and blockers. Count applicable rows as 24 minus exclusions. Check hashes against tool output.
 
+## Blast radius · pstack-regression
+
+1. **Trace the effect.** Separate the intended change from guarantees that must survive. Follow each changed decision, including removals and defaults, from a `file:line` to the user or system that observes it. Look beyond imports for configuration, stored values, events, generated clients and readers in other languages. Check which inputs are supported and reachable. Accidental acceptance alone creates no obligation.
+2. **Find the critical assumption.** State the fact most of the change's safety depends on and a concrete observation that would disprove it. Trace any other independent failure paths. Where behavior hinges on a dependency, check its resolved version, patches and relevant implementation on each side. For timing, trace the order of writes, callbacks, retries and teardown. Challenge the assumption through the real entry point when safe.
+3. **Rank the risks.** Give each credible risk a stable ID, changed anchor → consumer, trigger, potential harm and cheapest decisive check. Explain likelihood from exposure and reach separately from severity. Prioritize consequential paths even when rare. Mark uncertainty explicitly. A failed search alone cannot establish safety.
+4. **Challenge the map.** For broad or high-impact changes, use independent read-only reviewers when available and authorized within the session budget. Give them the same scope before sharing conclusions. Otherwise make a separate pass from downstream consumers back to the change and disclose self-review. Reconcile distinct paths by evidence. A majority cannot clear a risk.
+
 ## Regression proof · pstack-regression
 
-1. Separate intended changes from behavior that must survive. Trace each changed decision to an observable consumer, including unchanged callers and indirect paths through configuration, stored data, queues or generated clients. Establish supported inputs from contracts and reachability. Accidental acceptance alone proves no obligation. Rank by harm and reach. Name the assumption whose failure would cause the most damage.
-2. Predict results from the contract before testing. Exercise the intended change, the highest-risk unchanged consumer and a relevant boundary or failure interaction. Check outputs and side effects. Challenge new assertions with a valid alternative. For example, verify required JSON fields while accepting extensions unless the schema is closed. Record why any path is unreachable. Preserve a reproducer for each material risk.
-3. Run the same discriminating probe on the baseline and candidate with matched inputs, environment and fresh state. Compare each assertion and failure reason, even when both runs exit identically. A skip, setup failure or changed assertion cannot establish preservation. For a repair, also run it against the original defective proposal. Show the expected failure there and success on the repaired candidate.
+1. Link every material risk ID to a case or to concrete evidence that rules out its trigger on this revision. For the critical assumption show the strongest evidence reached, from source or a reachability argument to a real execution or running application. Label what was actually run. A reachable behavior with missing proof stays **UNPROVEN**. Start with the assumption most likely to change the decision.
+2. Predict results from the contract before testing. Exercise the intended change, the highest-risk unchanged consumer and a relevant boundary or failure interaction. Check outputs and side effects. For preservation, demonstrate that a known fault fails for the expected reason while a legitimate alternative passes. For example, require promised JSON fields while accepting allowed extensions. Preserve a reproducer for each material risk.
+3. Run the same discriminating probe on the baseline and candidate with matched inputs, environment and fresh state. Compare each assertion and failure reason, even when both runs exit identically. Test a new capability separately from the existing guarantee it could break. Show which path actually ran on each side. A missing feature, skip, setup failure or changed assertion cannot prove preservation. For a repair, show the expected failure on the original defective proposal and success on the repaired candidate.
 4. A working obligation that now fails, a newly reachable defect or a worse existing failure is a **REGRESSION**. Show the changed cause. Separate **INHERITED** failures with unchanged impact and **UNMET** new requirements. Mark expected differences **INTENDED**, verified unchanged outcomes **PRESERVED** and missing or conflicting evidence **UNPROVEN**. Never treat the baseline as the specification.
-5. Give each case a stable ID, contract, changed anchor → consumer, input, expected outcome, actual observations per revision, status and rerun command or evidence location. Recheck identities and invalidate stale results. After edits repeat the probes and reconsider affected paths.
+5. Return the critical assumption, its strongest evidence and how it was challenged. Show one row per risk with ID, anchor → consumer, likelihood and impact, case ID, expected and observed effects by revision, status and replay command or evidence location. Include ruled-out paths with reasons and open gaps with their next check. Account for every material ID even without a runnable case. Recheck identities and invalidate stale evidence. After edits remap consumers, retain prior IDs, explain withdrawals and replay affected checks.
 
-Include case results per round. For non-executable changes compare the complete artifact with its authoritative source. Keep inherited failures separate and never certify failed required checks.
+For each round, reconcile the risk IDs with the cases and repair queue. A material risk without a result or evidence ruling it out is UNPROVEN and prevents either pass. Keep its ID through repair and verification. For non-executable changes compare the complete artifact with its authoritative source. Keep inherited failures separate and never certify failed required checks.
 
 ## Engineering review · pstack-pr-review
 

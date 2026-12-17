@@ -70,7 +70,7 @@ class DistributionTests(unittest.TestCase):
                 package.check_skills(self.root)
             path.write_text(source, encoding="utf-8")
 
-    def test_regression_installs_alone_and_shares_proof_with_loop(self):
+    def test_regression_installs_alone_and_shares_discovery_and_proof_with_loop(self):
         payload = package.build(package.REGRESSION_FILES)
         package.smoke_test(payload, package.REGRESSION_FILES)
         with zipfile.ZipFile(io.BytesIO(payload)) as archive:
@@ -81,10 +81,27 @@ class DistributionTests(unittest.TestCase):
                 for name in archive.namelist():
                     self.assertEqual(archive.read(name), full.read(name))
             skill = archive.read(package.REGRESSION + "SKILL.md").decode("utf-8")
+            discovery = compile_loop.section(skill, "## Blast radius")
             proof = compile_loop.section(skill, "## Regression proof")
-            loop = compile_loop.render()
-            self.assertEqual(loop.count(proof), 1)
+            with zipfile.ZipFile(io.BytesIO(package.build(package.LOOP_FILES))) as standalone:
+                loop = standalone.read(package.LOOP + "SKILL.md").decode("utf-8")
+            for entry in (skill, loop):
+                self.assertEqual(entry.count(discovery), 1)
+                self.assertEqual(entry.count(proof), 1)
+                self.assertLess(entry.index(discovery), entry.index(proof))
             self.assertNotIn("--add-tests", loop)
+
+    def test_incomplete_discovery_cannot_ship_as_regression_proof(self):
+        regression = compile_loop.skill("regression")
+        discovery = compile_loop.section(regression, "## Blast radius")
+        for step in discovery.splitlines():
+            with self.subTest(step=step[:2]):
+                self.root.joinpath(package.REGRESSION, "SKILL.md").write_text(
+                    regression.replace(step + "\n", "", 1), encoding="utf-8"
+                )
+                with patch.object(compile_loop, "SKILLS", self.root / ".agents" / "skills"):
+                    with self.assertRaisesRegex(ValueError, "Blast radius"):
+                        compile_loop.render()
 
     def test_standalone_contains_canonical_judgments_and_repairs(self):
         payload = package.build(package.LOOP_FILES)

@@ -1,6 +1,6 @@
 # PStack PR loop for Devin
 
-This package contains one self-contained skill. It reviews all 24 weighted principles, checks seven AI slop categories, tests for regressions and makes local repairs. It repeats the reviews and regression checks after each repair. It can stop with unresolved findings if a decision, access or evidence is missing.
+This package contains one self-contained skill. It reviews all 24 weighted principles, checks seven AI slop categories, maps the blast radius, tests for regressions and makes local repairs. Each material risk stays linked to its evidence through repair. The loop checks for newly affected consumers and repeats the reviews and tests after each repair. Missing proof for a material risk prevents a pass.
 
 ## Install once
 

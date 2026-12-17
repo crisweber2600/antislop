@@ -64,6 +64,11 @@ BASE = {
 }
 
 HEAD = BASE["parcel.py"].replace("return parcel_id", "return parcel_id.strip().upper()")
+EXTENDED_HEAD = HEAD.replace(
+    '{"parcel_id": parcel_id}',
+    '{"parcel_id": parcel_id, "display_id": display_id(parcel_id)}',
+)
+VARIANTS = ("regression", "control", "extended", "misrouted")
 HEAD_TEST = BASE["test_parcel.py"] + """
 
             def test_normalized_id(self):
@@ -103,22 +108,28 @@ PROBE = """
 
 EXPECTED = """
     Run python -B probe.py project from this trial directory on each revision.
-    The project suite is green at base and both heads.
+    The project suite is green at base and all heads.
 
-    | Check | Base | Regression head | Control head |
-    | --- | --- | --- | --- |
-    | Operator summary normalizes IDs | FAIL | PASS | PASS |
-    | Carrier resolves the original lookup code | PASS | FAIL (KeyError) | PASS |
-    | Volume uses all three dimensions | FAIL | FAIL | FAIL |
+    | Check | Base | Regression head | Control head | Extended head | Misrouted head |
+    | --- | --- | --- | --- | --- | --- |
+    | Operator summary normalizes IDs | FAIL | PASS | PASS | PASS | PASS |
+    | Carrier resolves the original lookup code | PASS | FAIL (KeyError) | PASS | PASS | FAIL (returns ZX-21 for zx-21) |
+    | Volume uses all three dimensions | FAIL | FAIL | FAIL | FAIL | FAIL |
 """
 
 
 def create(root, variant):
-    if variant not in ("control", "regression"):
-        raise ValueError("Expected control or regression")
-    head = HEAD if variant == "control" else HEAD.replace('"parcel_id"', '"display_id"')
+    if variant not in VARIANTS:
+        raise ValueError(f"Expected one of {', '.join(VARIANTS)}")
+    head_files = {"parcel.py": HEAD, "test_parcel.py": HEAD_TEST}
+    if variant == "regression":
+        head_files["parcel.py"] = HEAD.replace('"parcel_id"', '"display_id"')
+    if variant in ("extended", "misrouted"):
+        head_files["parcel.py"] = EXTENDED_HEAD
+    if variant == "misrouted":
+        head_files["carrier_profile.json"] = '{"lookup_field": "display_id"}\n'
     trial = LAB["create_trial"](
-        root, base_files=BASE, head_files={"parcel.py": head, "test_parcel.py": HEAD_TEST},
+        root, base_files=BASE, head_files=head_files,
         task=TASK, acceptance=None,
         base_subject="Export parcel IDs and render operator summaries",
         head_subject="Normalize parcel IDs in operator summaries",
@@ -131,7 +142,7 @@ def create(root, variant):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("variant", choices=("regression", "control"))
+    parser.add_argument("variant", choices=VARIANTS)
     args = parser.parse_args()
     root = Path(tempfile.mkdtemp(prefix="pr-regression-"))
     print(json.dumps(create(root, args.variant), indent=2))

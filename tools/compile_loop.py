@@ -79,6 +79,17 @@ def verification(source: str) -> str:
     return step_blocks[0] + "\n\n" + outcome_blocks[0]
 
 
+def procedure(source: str, heading: str, count: int) -> str:
+    body = section(source, heading)
+    steps = body.splitlines()
+    if len(steps) != count or any(
+        not re.fullmatch(rf"{number}\. \S.*", step)
+        for number, step in enumerate(steps, 1)
+    ):
+        raise ValueError(f"Expected steps 1 through {count} under {heading}")
+    return body
+
+
 def render() -> str:
     """Return the generated entry with LF line endings."""
     template = read(TEMPLATE)
@@ -95,13 +106,10 @@ def render() -> str:
         r"^- \*\*([A-Z]+)\*\*", paragraphs[1], re.MULTILINE
     ) != ["YES", "NO", "INCONCLUSIVE"]:
         raise ValueError("Unexpected structure under ## Decide independently")
-    proof = section(skill("regression"), "## Regression proof")
-    if len(proof.splitlines()) != 5 or any(
-        not line.startswith(f"{number}. ") for number, line in enumerate(proof.splitlines(), 1)
-    ):
-        raise ValueError("Expected regression proof steps 1 through 5")
+    regression = skill("regression")
     blocks = {
-        "regression": proof,
+        "blast_radius": procedure(regression, "## Blast radius", 4),
+        "regression": procedure(regression, "## Regression proof", 5),
         "engineering": table(review, "## Weigh every principle",
                              ["ID", "PStack principle", "Weight", "When it applies and what to check"],
                              PRINCIPLES),

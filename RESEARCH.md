@@ -1,6 +1,6 @@
 # Research behind the review and repair decisions
 
-Updated December 16, 2026. These notes separate research observations, published practitioner guidance and the rules chosen for this kit.
+Updated December 17, 2026. These notes separate research observations, published practitioner guidance and the rules chosen for this kit.
 
 ## What the reviewer can infer
 
@@ -12,6 +12,7 @@ Updated December 16, 2026. These notes separate research observations, published
 
 | Source | Practice adopted here | Limit or counterexample |
 | --- | --- | --- |
+| [PStack Blast Radius](https://github.com/cursor/plugins/blob/main/pstack/skills/blast-radius/SKILL.md) | Trace indirect consumers, inspect the resolved dependency and test the assumption that makes a change safe. Seek independent challenges on broad changes. | One verified assumption can leave other paths exposed. The regression procedure links every material risk to a case, a reason the failure is unreachable or a gap that prevents a pass. |
 | [Cursor deslop](https://github.com/cursor/plugins/blob/main/cursor-team-kit/skills/deslop/SKILL.md) | Examine redundant defensive logic, deep nesting, narration and unchecked casts in the change. Preserve behavior during cleanup. | A guard can be essential for a reachable race. A comment explaining an external invariant can prevent a regression. |
 | [Anti-slop review and repair plugin](https://github.com/paslavskyi/anti-slop) | Follow a changed decision into callers and trace the same rule across modules before adding another mechanism. | Local style differences trigger an investigation. A finding still needs demonstrable cost. |
 | [Modrex cleanup skill](https://github.com/modrexio/modrex/blob/main/.agents/skills/deslop/SKILL.md) | Follow a fallback through the caller. A failed read can look exactly like a legitimate empty result. | A documented fallback with an observable recovery path can be the correct behavior. |

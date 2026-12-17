@@ -1,6 +1,6 @@
-# Regression testing for Devin
+# Blast radius and regression testing for Devin
 
-Use [pstack-regression](.agents/skills/pstack-regression/SKILL.md) to investigate the effects of a change before merging or while working locally. It can write and run probes in disposable copies. It leaves the checkout unchanged by default.
+Use [pstack-regression](.agents/skills/pstack-regression/SKILL.md) to find what a change could break and prove what happens. A single invocation traces dependencies and runs focused tests in disposable copies. It leaves the checkout unchanged by default.
 
 ## Install
 
@@ -19,14 +19,29 @@ Start a fresh session with the repository, Git history and project test tools av
 
 @skills:pstack-regression Check staged changes only.
 
+@skills:pstack-regression Before implementation, assess the blast radius of normalizing exported IDs. Which consumers depend on the original spelling?
+
 @skills:pstack-regression https://github.com/OWNER/REPO/pull/123 --add-tests
 ```
 
 `--add-tests` requests local test files only. A regression test should stay red while the defect exists. If the checkout does not match or a local edit overlaps, the skill returns a patch. It never publishes changes.
 
+For an unimplemented design, the skill can check assumptions against the current code and propose tests. The regression verdict stays **INCONCLUSIVE** until there is a candidate to compare.
+
+## From blast radius to a test
+
+Start with the behavior that must survive. A new display format should leave a carrier's parcel lookup unchanged. Reading the display function alone misses the field selector in the carrier profile.
+
+**Critical assumption** — The carrier still receives the original identifier, including case and whitespace. An already uppercase ID could hide a broken mapping.
+
+| Risk | Trace and trigger | Likelihood and impact | Decisive check |
+| --- | --- | --- | --- |
+| R1 · Missing key | `parcel.py:9` → `carrier.py:5`. An export omits the configured field. | Every lookup using that profile fails. The carrier cannot import the parcel. | T1 · Pass a real export through the carrier and check the returned ID. |
+| R2 · Wrong value | `carrier_profile.json:1` → `carrier.py:5`. The selector reads the display field. | Exposed whenever the display form differs. A lookup can silently reference another ID. Input frequency is unknown. | T2 · Compare `"  zx-21 "` and `"ZX-21"` with their original values through that same consumer. |
+
 ## What proof looks like
 
-In this synthetic PR, the operator wants a trimmed, uppercase ID on screen. The carrier still needs the original string in the exported `parcel_id` field. Two candidate versions pass both project tests. Only one remains compatible.
+In the synthetic project, all four candidate versions pass both display tests. Two break the carrier. The first comparison separates a missing field from an unrelated failure.
 
 | Probe | Baseline | Broken candidate | Compatible candidate |
 | --- | --- | --- | --- |
@@ -34,11 +49,13 @@ In this synthetic PR, the operator wants a trimmed, uppercase ID on screen. The 
 | Pass an export of `"zx-21"` to the unchanged carrier | `"zx-21"` | `KeyError: 'parcel_id'` | `"zx-21"` |
 | Calculate volume for 2 × 3 × 4 | 6 instead of 24 | 6 instead of 24 | 6 instead of 24 |
 
-**REGRESSION FOUND** on the broken candidate. The export in `parcel.py` renames the field to `display_id`. The carrier reads its field name from `carrier_profile.json`. Searching for callers of the display function alone would miss that dependency.
+**R1 → T1 · REGRESSION FOUND** on the broken candidate. The export in `parcel.py` renames the field to `display_id`. The carrier reads its field name from `carrier_profile.json`. The display-only correction preserves the original key.
+
+**R2 → T2 · REGRESSION FOUND** on a different candidate. Both the `extended` and `misrouted` versions export the same two fields. Only the profile differs. For `"  zx-21 "`, the first returns the exact string and the second returns `"ZX-21"`. Both return `"ZX-21"` for the uppercase control. Restoring the selector to `parcel_id` clears the risk while retaining the new field.
 
 The summary change is intentional. The volume defect predates the PR and has unchanged impact. It makes the independent suite exit with a failure on **every** version. Comparing exit codes alone misses both the regression and its correction.
 
-This is the focused check to retain in the synthetic project. Run it with the same carrier profile in each clean snapshot.
+Keep this focused check in the synthetic project. Use each snapshot's own carrier profile. Copying the old profile into both runs would hide R2.
 
 ```python
 import json
@@ -69,4 +86,4 @@ Save as `test_carrier.py` beside `parcel.py` and run `python -B -m unittest -v t
 | **INCONCLUSIVE** | The comparison, a material risk or required evidence remains unresolved. The report identifies the next check. |
 | **NO REGRESSION OBSERVED** | The identified comparison supports the intended change and the preservation checks in the reported scope. |
 
-Keep the revision IDs, test or patch, rerun instructions and observations with the result. After a repair, replay the same probe against the original broken version and the corrected one. A finite set of passing tests cannot establish the absence of every possible regression.
+Keep the risk IDs, revision IDs, test or patch, rerun instructions and observations with the result. After a repair, check for newly affected consumers and replay the same probe against the original broken version and the correction. To request local product repairs and repeated reviews in one session, use the separately available `pstack-pr-loop` command. A finite set of passing tests cannot establish the absence of every possible regression.
