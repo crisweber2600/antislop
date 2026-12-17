@@ -7,6 +7,24 @@ description: Review a pull request against all 24 PStack engineering principles.
 
 Review the supplied PR URL, attached PR, or explicitly identified base and head. Give an advisory judgment about the proposed change. Do not edit the repository, post comments yourself, approve, merge, change checks or launch workflows. Use the host's normal review output. If also asked for a slop review, keep its decision separate.
 
+```mermaid
+flowchart TD
+    accTitle: Decide whether a PR meets the engineering principles
+    accDescr: An unusable comparison is inconclusive. On a current comparison, any material failure takes priority over missing proof, then minor gaps, then a full pass.
+    pin["Pin the comparison"] --> ledger["Check 24 principles and reconcile 100 points"]
+    ledger --> current("Recheck scope and revisions")
+    current -->|Stale or unusable| unsure(["INCONCLUSIVE"])
+    current -->|Current| failed("Any material failure?")
+    failed -->|Yes| changes(["CHANGES REQUIRED"])
+    failed -->|No| evidence("Missing scope or proof?")
+    evidence -->|Yes| unsure
+    evidence -->|No| gaps("Any partial?")
+    gaps -->|Yes| minor(["MINOR GAPS"])
+    gaps -->|No| meets(["MEETS"])
+    style changes fill:#fee2e2,stroke:#b91c1c,color:#7f1d1d
+    style meets fill:#dcfce7,stroke:#15803d,color:#14532d
+```
+
 ## Establish what changed
 
 For local inspection use `git --no-optional-locks --no-replace-objects -c diff.autoRefreshIndex=false` to avoid refreshing the index. For a local merge base require complete history without grafts.

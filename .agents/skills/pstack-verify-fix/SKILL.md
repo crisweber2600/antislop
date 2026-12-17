@@ -9,6 +9,25 @@ Before any local inspection, including the first status call, set `GIT_OPTIONAL_
 
 Use a fresh context. Read the original finding, the original comparison and the candidate. For a live PR record target, originally reviewed head and current head. For a local change specify the exact inspected files and identify the working snapshot, including untracked files. Use `git --no-optional-locks --no-replace-objects -c diff.autoRefreshIndex=false` for inspection. Distinguish an uncommitted candidate from a published revision. Do not edit, publish, resolve threads, approve or merge. For a local merge base require complete history without grafts.
 
+```mermaid
+flowchart TD
+    accTitle: Verify each obligation in a repair
+    accDescr: Confirm the finding and current revision. Only proven retirement supersedes an obligation. Otherwise check the original failure, the repair and a neighboring guarantee before resolving it.
+    match["Match the finding, contract and candidate"] --> status("Does the obligation still apply?")
+    status -->|Retired| reason["Confirm intentional retirement"]
+    status -->|Yes| replay["Compare the original and repaired behavior"]
+    replay --> preserve["Test a neighboring guarantee"]
+    reason --> current["Recheck the revision and evidence"]
+    preserve --> current
+    status -->|Unclear| current
+    current -->|Stale or unclear| gap(["UNVERIFIED"])
+    current -->|Retirement proved| retired(["SUPERSEDED"])
+    current -->|Failure persists or returns| openIssue(["OPEN"])
+    current -->|Fixed and preserved| done(["VERIFIED"])
+    style openIssue fill:#fee2e2,stroke:#b91c1c,color:#7f1d1d
+    style done fill:#dcfce7,stroke:#15803d,color:#14532d
+```
+
 Check each prior receipt against the same base, head and candidate. In a local repair manifest the head identifies the reviewed commit. File digests describe the final proposed bytes, including uncommitted repairs. A repaired file can therefore differ from its head blob. Compare the complete proposal to the base. Include PR changes the repair left untouched. Exclude established unrelated work, checking preservation separately. An unavailable prior draft hash limits claims about draft preservation only. Identify any unresolved scope overlap.
 
 Match additions, deletions, paths, modes, raw hashes, link targets and submodule commits. With auto-refresh disabled, a name-only diff can list timestamp changes. Verify bytes and modes before treating those files as changed. Reject missing entries, conflicting or duplicate records, unexplained combined digests and malformed hashes. SHA-256 requires exactly 64 hexadecimal digits. Do not correct a receipt by guessing. Verify the finding directly when possible. Report manifest validity separately from what the new evidence proves.

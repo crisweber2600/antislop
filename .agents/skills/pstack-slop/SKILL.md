@@ -7,6 +7,23 @@ description: Judge whether a pull request exhibits AI slop when asked for a slop
 
 Use “slop” for a pattern of unnecessary or misleading work that makes this change less reliable, harder to maintain or harder to verify. A careful AI-assisted change can be clean. A person can introduce the same problems. Never infer authorship, intent or model probability. This is a read-only review. Do not change files, post comments yourself, vote, merge, alter checks or trigger jobs.
 
+```mermaid
+flowchart TD
+    accTitle: Judge the change independently of authorship
+    accDescr: Challenge each signal against the strongest justification. Two independent qualifying causes can establish YES in the inspected scope. NO requires adequate evidence and still preserves isolated findings.
+    pin["Pin the comparison"] --> test["Test S1 through S7 against legitimate uses"]
+    test --> group["Group symptoms by cause and separate ordinary bugs"]
+    group --> current("Recheck the revisions")
+    current -->|Stale or unusable| unsure(["INCONCLUSIVE"])
+    current -->|Current| threshold("Two independent causes meet the harm rules?")
+    threshold -->|Yes| yes(["YES for inspected scope"])
+    threshold -->|No| proof("Complete review and enough proof to rule out YES?")
+    proof -->|No| unsure
+    proof -->|Yes| clear(["NO · Keep isolated findings"])
+    style yes fill:#fee2e2,stroke:#b91c1c,color:#7f1d1d
+    style clear fill:#dcfce7,stroke:#15803d,color:#14532d
+```
+
 ## Establish a fair comparison
 
 For local inspection use `git --no-optional-locks --no-replace-objects -c diff.autoRefreshIndex=false` to avoid refreshing the index. For a local merge base require complete history without grafts.

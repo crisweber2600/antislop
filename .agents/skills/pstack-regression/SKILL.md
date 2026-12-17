@@ -8,6 +8,28 @@ triggers: ["user"]
 
 Find what a change breaks outside its intended effect. Start from the change itself. No prior review or finding list is required. Produce runnable evidence whenever safe. A proposed test is not a test result.
 
+```mermaid
+flowchart TD
+    accTitle: Prove what changed for affected consumers
+    accDescr: Trace the change into unchanged callers. Test the new promise separately from existing guarantees. Compare matched probes, check that a fault is detectable and report only what the evidence supports.
+    pin["Pin both revisions and trace affected consumers"] --> trace["Predict observable results"]
+    trace --> intended["Test the intended change"]
+    trace --> preserve["Design one probe for a guarantee at risk"]
+    preserve --> before["Probe the baseline"]
+    preserve --> after["Repeat on the candidate"]
+    before --> compare["Compare results and side effects"]
+    after --> compare
+    compare --> controls["Test a fault and a valid case"]
+    controls --> proof["Recheck revisions and take the first matching verdict"]
+    intended --> proof
+    proof -->|1. New or worse breakage| reg(["REGRESSION FOUND"])
+    proof -->|2. New promise fails| unmet(["REQUIREMENT FAILED"])
+    proof -->|3. Proof gap| gap(["INCONCLUSIVE"])
+    proof -->|4. All material paths proven| safe(["NO REGRESSION OBSERVED"])
+    style reg fill:#fee2e2,stroke:#b91c1c,color:#7f1d1d
+    style safe fill:#dcfce7,stroke:#15803d,color:#14532d
+```
+
 ## Pin the comparison
 
 - **Live PR.** Identify the repository, intended target (including a stacked parent), exact target tip, head and comparison base. Use the complete provider comparison or a unique merge base with complete ancestry. For a diverged target, also check relevant interactions between the current target and the proposed integration when available. Keep that result separate from the PR delta.

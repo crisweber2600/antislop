@@ -10,6 +10,27 @@ triggers: ["user"]
 
 **Run all six procedures in this session.** Only repair may edit the checkout. No separate activation, recursion or paid child sessions. Continue until a stop condition holds.
 
+```mermaid
+flowchart TD
+    accTitle: Review, repair and repeat on the current candidate
+    accDescr: Run engineering, slop and regression checks on every revision. Verify repairs and repeat the full review. Publishing requires explicit authorization and a new review of the remote revision.
+    pin["Pin base and candidate"] --> review["Check engineering, slop and regressions"]
+    review --> queue["Group findings by cause and recheck prior fixes"]
+    queue -->|Safe work remains| fix["Gather proof or fix locally and verify"]
+    fix --> pin
+    queue -->|Cannot continue| stop("What remains?")
+    stop -->|No safe fix| stalled(["STALLED"])
+    stop -->|Missing prerequisites| blocked(["BLOCKED"])
+    queue -->|Local gates pass| local(["PASS LOCAL"])
+    local -->|Authorized update| publish["Publish with a head check"]
+    publish -->|Recheck| pin
+    local -->|Same reviewed head| hosted["Verify hosted checks"]
+    hosted -->|All pass| remote(["PASS PR"])
+    hosted -->|Unresolved| hold(["BLOCKED"])
+    classDef pass fill:#dcfce7,stroke:#15803d,color:#14532d
+    class local,remote pass
+```
+
 ## Scope and permission
 
 - Default to local repairs against the PR head. Return the preserved candidate’s patch or location, including new files. Report hosted status separately.

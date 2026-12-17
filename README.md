@@ -1,5 +1,9 @@
 # PStack review and repair for Devin
 
+Use the [skill map][map] to choose a command and see how it works.
+
+[map]: #skill-map
+
 ## Review and fix a PR with one command
 
 Install **one** package. Extract the ZIP into a staging folder. Enable hidden files to see `.agents`. Check for existing skills with the same names.
@@ -46,6 +50,35 @@ For a hosted pass the loop checks which revision, policy and check source the pr
 ### Working with an existing checkout
 
 The loop preserves unrelated edits and records the proposed files in a manifest. For a checkout with work in progress, use an isolated copy when possible. Local tests found that even an early Git status check can refresh index metadata while staged content stays the same. Skill instructions cannot enforce the order in which a host first inspects a repository. If exact preservation matters, capture the index digest outside the session before the first Git command and compare it again afterward. Never restore a saved index over concurrent work.
+
+## Skill map
+
+Choose one starting point. The loop runs all six procedures in one Devin session. Each individual skill also works on its own.
+
+```mermaid
+flowchart LR
+    accTitle: Choose a Devin skill
+    accDescr: The PR loop handles the full cycle. For a narrower task, choose one of three reviews, one of two targeted repairs, or independent verification.
+    goal{"What do you need?"}
+    goal -->|Full cycle| loop(["pstack-pr-loop"])
+    goal --> review["Review a change"]
+    review -->|24 principles| engineering(["pstack-pr-review"])
+    review -->|Slop judgment| slop(["pstack-slop"])
+    review -->|Unintended effects| regression(["pstack-regression"])
+    goal --> repair["Fix selected findings"]
+    repair -->|Engineering| fix(["pstack-fix-pr"])
+    repair -->|Slop| cleanup(["pstack-fix-slop"])
+    goal -->|Recheck a repair| verify(["pstack-verify-fix"])
+```
+
+Open a workflow diagram and its instructions below.
+
+| Task | Skills |
+| --- | --- |
+| Run the full cycle | [Review, repair and repeat](.agents/skills/pstack-pr-loop/SKILL.md) |
+| Review a change | [Engineering](.agents/skills/pstack-pr-review/SKILL.md) · [Slop](.agents/skills/pstack-slop/SKILL.md) · [Regression testing and proof](.agents/skills/pstack-regression/SKILL.md) |
+| Fix selected findings | [Engineering repairs](.agents/skills/pstack-fix-pr/SKILL.md) · [Slop repairs](.agents/skills/pstack-fix-slop/SKILL.md) |
+| Recheck a repair | [Independent verification](.agents/skills/pstack-verify-fix/SKILL.md) |
 
 ## Test for unintended consequences
 

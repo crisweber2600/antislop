@@ -31,6 +31,25 @@ class DistributionTests(unittest.TestCase):
                 if "://" not in link:
                     self.assertTrue((page.parent / link).is_file(), f"unresolved link in {page}: {link}")
 
+    def test_mermaid_workflows_ship_in_each_distribution(self):
+        for files, pages in (
+            (package.FILES, ("README.md", *(folder + "SKILL.md" for folder in package.FOLDERS))),
+            (package.LOOP_FILES, (package.LOOP + "SKILL.md",)),
+            (package.REGRESSION_FILES, (package.REGRESSION + "SKILL.md",)),
+        ):
+            with zipfile.ZipFile(io.BytesIO(package.build(files))) as archive:
+                for page in pages:
+                    with self.subTest(guide=files[0], page=page):
+                        contents = archive.read(page)
+                        self.assertEqual(contents, (self.root / page).read_bytes())
+                        source = contents.decode("utf-8").replace("\r\n", "\n")
+                        workflow = re.search(r"^```mermaid\n(.*?)^```$", source, re.M | re.S)
+                        self.assertIsNotNone(workflow, "missing Mermaid workflow")
+                        chart = workflow.group(1)
+                        self.assertRegex(chart, r"(?m)^flowchart \w+")
+                        for field in ("accTitle", "accDescr"):
+                            self.assertRegex(chart, rf"(?m)^[ \t]*{field}:[ \t]*\S")
+
     def test_missing_or_duplicate_repair_cannot_ship(self):
         for skill, original, duplicate in ((package.FIX_PR, "A05", "A04"), (package.FIX_SLOP, "S7", "S6")):
             path = self.root / skill / "SKILL.md"
