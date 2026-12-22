@@ -9,8 +9,8 @@ Use the [skill map][map] to choose a command and see how it works.
 Install **one** package. Extract the ZIP into a staging folder. Enable hidden files to see `.agents`. Check for existing skills with the same names.
 
 - **pstack-pr-loop.zip** contains [the standalone loop](.agents/skills/pstack-pr-loop/SKILL.md), its licenses and a start guide. It includes blast radius analysis and regression tests on every round and needs no sibling skills or Python helpers.
-- **pstack-regression.zip** contains [the combined blast radius and regression skill](.agents/skills/pstack-regression/SKILL.md), its license and a [guide with a worked example](REGRESSION.md). Use it to investigate unintended consequences without changing product code.
-- **pstack-devin.zip** includes the same loop plus the six individual skills, optional Python helpers, two examples and this guide. Copy all seven skill folders for separate access to each step.
+- **pstack-regression.zip** pairs [regression review](.agents/skills/pstack-regression/SKILL.md) with [regression repair](.agents/skills/pstack-fix-regression/SKILL.md). Install both before starting the session. The [guide](REGRESSION.md) shows the review and optional follow-up.
+- **pstack-devin.zip** includes the loop plus the seven individual skills, optional Python helpers, two examples and this guide. Copy all eight skill folders for access to every command.
 
 For a personal installation, open [Devin Customize](https://docs.devin.ai/product-guides/skills), choose **Skills → Myself** and create a skill with the complete contents of `.agents/skills/pstack-pr-loop/SKILL.md`, including the YAML header. Keep the license files. For repository installation, commit the desired skill folders with their licenses under `.agents/skills/` in a trusted repository Devin will clone.
 
@@ -53,18 +53,19 @@ The loop preserves unrelated edits and records the proposed files in a manifest.
 
 ## Skill map
 
-Choose one starting point. The loop runs all six procedures in one Devin session. Each individual skill also works on its own.
+The loop runs all seven procedures in one Devin session. For regression testing alone, start with `pstack-regression`. Its optional repair command uses the evidence from that same session.
 
 ```mermaid
 flowchart LR
     accTitle: Choose a Devin skill
-    accDescr: The PR loop handles the full cycle. For a narrower task, choose one of three reviews, one of two targeted repairs, or independent verification.
+    accDescr: The PR loop handles the full cycle. Individual reviews and repairs are also available. Regression repair follows the regression review in the same session.
     goal{"What do you need?"}
     goal -->|Full cycle| loop(["pstack-pr-loop"])
     goal --> review["Review a change"]
     review -->|24 principles| engineering(["pstack-pr-review"])
     review -->|Slop judgment| slop(["pstack-slop"])
     review -->|Blast radius and tests| regression(["pstack-regression"])
+    regression -->|Later request| fixRegression(["pstack-fix-regression"])
     goal --> repair["Fix selected findings"]
     repair -->|Engineering| fix(["pstack-fix-pr"])
     repair -->|Slop| cleanup(["pstack-fix-slop"])
@@ -77,7 +78,7 @@ Open a workflow diagram and its instructions below.
 | --- | --- |
 | Run the full cycle | [Review, repair and repeat](.agents/skills/pstack-pr-loop/SKILL.md) |
 | Review a change | [Engineering](.agents/skills/pstack-pr-review/SKILL.md) · [Slop](.agents/skills/pstack-slop/SKILL.md) · [Blast radius and regression testing](.agents/skills/pstack-regression/SKILL.md) |
-| Fix selected findings | [Engineering repairs](.agents/skills/pstack-fix-pr/SKILL.md) · [Slop repairs](.agents/skills/pstack-fix-slop/SKILL.md) |
+| Fix selected findings | [Engineering repairs](.agents/skills/pstack-fix-pr/SKILL.md) · [Slop repairs](.agents/skills/pstack-fix-slop/SKILL.md) · [Regression repairs](.agents/skills/pstack-fix-regression/SKILL.md) |
 | Recheck a repair | [Independent verification](.agents/skills/pstack-verify-fix/SKILL.md) |
 
 ## Test for unintended consequences
@@ -88,17 +89,23 @@ Open a workflow diagram and its instructions below.
 @skills:pstack-regression https://github.com/OWNER/REPO/pull/123
 ```
 
-One invocation runs both phases. **Blast radius** traces changed decisions into unchanged consumers, ranks the risks and identifies the assumption that matters most. **Regression testing** tries to disprove that assumption on the baseline and candidate. Each material risk gets a test result, evidence ruling out the failure path, or an open question that prevents a clean verdict.
+The review traces changed decisions into unchanged consumers, then runs the affected workflow on the baseline and candidate. Look for actual inputs, outputs and side effects. A green build or code inspection alone leaves a reachable runtime risk **UNPROVEN**. The review reports any missing setup and saves a handoff. Use `--add-tests` to retain test files during review. Product code stays untouched.
 
 For example, a carrier might read a display label instead of the original parcel ID. Both fields exist and the UI works. The blast radius analysis finds the configuration that selects a field. Testing a lowercase ID through the actual carrier exposes the silent change.
 
-The default leaves the checkout untouched. Add `--add-tests` to keep focused tests locally, including a failing test for a demonstrated regression. For product repairs use `pstack-pr-loop`. It carries the same risk IDs through repair, maps any new downstream effects and retests before passing. Neither command requires a separate Blast Radius installation.
+**To repair confirmed regressions, wait for the report and send a second message in that same Devin session.**
+
+```text
+@skills:pstack-fix-regression
+```
+
+The fixer uses the latest matching handoff. To narrow the request, send `@skills:pstack-fix-regression R2` with an ID from the report. It reproduces the failure, keeps a regression test, fixes the cause locally and replays the workflow on the final files. It leaves unrelated work alone and never publishes. Use `pstack-pr-loop` for the full engineering and slop reviews with automatic repairs.
 
 See [invocation examples and a before-and-after report](REGRESSION.md). To reproduce the example from a source checkout with Git and Python 3.10+, run `python -B -m unittest discover -s tests -p test_regression_lab.py -v`. The [fixture](https://github.com/crisweber2600/antislop/blob/main/eval/regression_lab.py) includes two compatible changes, a missing key and a silent configuration error.
 
 ## Run only one review
 
-1. Use the full kit for the individual commands below. Both reviewers and the verifier are read-only. The two targeted repair skills make local edits when explicitly requested.
+1. Use the full kit for the individual commands below. Both reviewers and the verifier are read-only. Repairs require explicit requests.
 2. Start a fresh Devin session with the trusted repository available. Substitute a real PR URL for the example. Use separate sessions for an independent second opinion. Devin keeps activated instructions in the current session. [How Devin discovers and invokes skills](https://docs.devin.ai/product-guides/skills)
 3. Check the reported repository and head SHA. Keep the result attached to that revision. A push calls for a new review.
 
@@ -146,7 +153,7 @@ Use a fresh Devin session with the original report and the target working copy a
 @skills:pstack-verify-fix Compare the original report and reviewed revision with the attached candidate patch. Recheck F1 and F3 independently.
 ```
 
-All skills that can edit files use Devin's [explicit user trigger](https://docs.devin.ai/product-guides/skills#what-devin-loads-from-a-skill-file). Keep the frontmatter intact. Use only the read-only reviewers for automatic findings. When using separate commands, run a repair in a separate session because earlier instructions stay active. Provide the resulting patch, including new files, to the verifier along with the original comparison. An unpublished repair is visible only where its files are available.
+All skills that can edit files use Devin's [explicit user trigger](https://docs.devin.ai/product-guides/skills#what-devin-loads-from-a-skill-file). Keep the frontmatter intact. Use only the read-only reviewers for automatic findings. Start engineering and slop repairs in fresh sessions because earlier instructions stay active. Keep regression review and regression repair together in one session. Provide the resulting patch, including new files, to the verifier along with the original comparison.
 
 If you explicitly request only a regression test, a newly failing assertion may be the intended deliverable. The repair should report **regression reproduced, product fix open**, leave the implementation alone and show the expected and actual results.
 

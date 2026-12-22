@@ -20,12 +20,12 @@ class DistributionTests(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(package.ROOT / name, target)
 
-    def test_all_seven_skills_discoverable_with_relative_links(self):
+    def test_all_eight_skills_discoverable_with_relative_links(self):
         package.check_skills(self.root)
         installed = {p.parent.name for p in self.root.glob(".agents/skills/*/SKILL.md")}
         self.assertEqual(installed, {"pstack-pr-review", "pstack-slop", "pstack-fix-pr",
                                      "pstack-fix-slop", "pstack-verify-fix", "pstack-pr-loop",
-                                     "pstack-regression"})
+                                     "pstack-regression", "pstack-fix-regression"})
         for page in self.root.rglob("*.md"):
             for link in re.findall(r"\]\(([^)]+)\)", page.read_text(encoding="utf-8")):
                 if "://" not in link:
@@ -35,7 +35,8 @@ class DistributionTests(unittest.TestCase):
         for files, pages in (
             (package.FILES, ("README.md", *(folder + "SKILL.md" for folder in package.FOLDERS))),
             (package.LOOP_FILES, (package.LOOP + "SKILL.md",)),
-            (package.REGRESSION_FILES, (package.REGRESSION + "SKILL.md",)),
+            (package.REGRESSION_FILES, (package.REGRESSION + "SKILL.md",
+                                        package.FIX_REGRESSION + "SKILL.md")),
         ):
             with zipfile.ZipFile(io.BytesIO(package.build(files))) as archive:
                 for page in pages:
@@ -62,7 +63,7 @@ class DistributionTests(unittest.TestCase):
             path.write_text(source, encoding="utf-8")
 
     def test_automatic_repair_cannot_ship(self):
-        for skill in (package.FIX_PR, package.FIX_SLOP, package.REGRESSION, package.LOOP):
+        for skill in (package.FIX_PR, package.FIX_SLOP, package.REGRESSION, package.FIX_REGRESSION, package.LOOP):
             path = self.root / skill / "SKILL.md"
             source = path.read_text(encoding="utf-8")
             path.write_text(source.replace('["user"]', '["user", "model"]'), encoding="utf-8")
@@ -70,26 +71,42 @@ class DistributionTests(unittest.TestCase):
                 package.check_skills(self.root)
             path.write_text(source, encoding="utf-8")
 
-    def test_regression_installs_alone_and_shares_discovery_and_proof_with_loop(self):
+    def test_regression_pair_installs_and_shares_discovery_and_proof_with_loop(self):
         payload = package.build(package.REGRESSION_FILES)
         package.smoke_test(payload, package.REGRESSION_FILES)
         with zipfile.ZipFile(io.BytesIO(payload)) as archive:
             self.assertCountEqual(archive.namelist(), [
                 "REGRESSION.md", package.REGRESSION + "SKILL.md", package.REGRESSION + "LICENSE",
+                package.FIX_REGRESSION + "SKILL.md", package.FIX_REGRESSION + "LICENSE",
             ])
             with zipfile.ZipFile(io.BytesIO(package.build())) as full:
                 for name in archive.namelist():
                     self.assertEqual(archive.read(name), full.read(name))
             skill = archive.read(package.REGRESSION + "SKILL.md").decode("utf-8")
             discovery = compile_loop.section(skill, "## Blast radius")
+            execution = compile_loop.section(skill, "## Run the affected behavior")
             proof = compile_loop.section(skill, "## Regression proof")
             with zipfile.ZipFile(io.BytesIO(package.build(package.LOOP_FILES))) as standalone:
                 loop = standalone.read(package.LOOP + "SKILL.md").decode("utf-8")
+            repair = archive.read(package.FIX_REGRESSION + "SKILL.md").decode("utf-8")
+            correction = compile_loop.section(repair, "## Repair a reproduced regression")
             for entry in (skill, loop):
-                self.assertEqual(entry.count(discovery), 1)
-                self.assertEqual(entry.count(proof), 1)
-                self.assertLess(entry.index(discovery), entry.index(proof))
+                for phase in (discovery, execution, proof):
+                    self.assertEqual(entry.count(phase), 1)
+                self.assertLess(entry.index(discovery), entry.index(execution))
+                self.assertLess(entry.index(execution), entry.index(proof))
+            self.assertEqual(loop.count(correction), 1)
+            self.assertLess(loop.index(proof), loop.index(correction))
+            self.assertNotIn(correction, skill)
             self.assertNotIn("--add-tests", loop)
+
+    def test_incomplete_regression_pair_cannot_ship(self):
+        for skill in (package.REGRESSION, package.FIX_REGRESSION):
+            for name in ("SKILL.md", "LICENSE"):
+                with self.subTest(skill=skill, name=name):
+                    files = [file for file in package.REGRESSION_FILES if file != skill + name]
+                    with self.assertRaisesRegex(ValueError, "incomplete regression skill pair"):
+                        package.check_skills(self.root, files)
 
     def test_incomplete_discovery_cannot_ship_as_regression_proof(self):
         regression = compile_loop.skill("regression")

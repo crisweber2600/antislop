@@ -6,6 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tools import package
+
 
 SCRIPT = Path(__file__).resolve().parents[1] / ".agents/skills/pstack-pr-review/scripts/snapshot.py"
 
@@ -73,7 +75,7 @@ class SnapshotTests(unittest.TestCase):
     def test_documented_inspection_preserves_index_after_reversion(self):
         flags = "--no-optional-locks --no-replace-objects -c diff.autoRefreshIndex=false"
         skills = list(SCRIPT.parents[2].glob("*/SKILL.md"))
-        self.assertEqual(len(skills), 7)
+        self.assertCountEqual(skills, [package.ROOT / folder / "SKILL.md" for folder in package.FOLDERS])
         for path in skills:
             self.assertIn(f"git {flags}", path.read_text(encoding="utf-8"))
         index = self.repo / ".git" / "index"

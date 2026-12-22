@@ -1,6 +1,6 @@
 # Research behind the review and repair decisions
 
-Updated December 17, 2026. These notes separate research observations, published practitioner guidance and the rules chosen for this kit.
+Updated December 21, 2026. These notes separate research observations, published practitioner guidance and the rules chosen for this kit.
 
 ## What the reviewer can infer
 
@@ -173,7 +173,9 @@ In a local C# trial, two integer arguments represented different IDs. The compil
 
 ## Why the loop is a single skill
 
-[Devin's guidance on combining skills](https://docs.devin.ai/product-guides/skills#using-several-skills-together) says activated instructions and permissions remain in the session. The read-only reviewers, regression tester and two editors have different scopes. Activating them one after another could leave the editor subject to a review-only instruction. The loop includes the same judgment tables, scoring rules, regression procedure, repairs and verification steps in one explicit invocation. It assigns read-only and editing phases within that instruction. The package build checks the generated version against its sources. Run the loop from a trusted branch in a fresh session.
+[Devin's guidance on combining skills](https://docs.devin.ai/product-guides/skills#using-several-skills-together) says activated instructions and permissions remain in the session. The engineering and slop reviewers apply read-only instructions throughout their session. The regression pair instead scopes each phase to a user request. Review ends with saved evidence. A later explicit repair invocation can use it in that same session, subject to existing permissions. Both commands require user activation. Each new review starts read-only.
+
+The standalone PR loop includes the same judgment tables, scoring rules, runtime checks, regression repairs and verification steps in one explicit invocation. The package build checks the generated version against its sources. Run the loop from a trusted branch in a fresh session.
 
 The design uses a single writer. [Devin's dynamic workflow guide](https://docs.devin.ai/work-with-devin/dynamic-workflows) describes the separate environments used for parallel work. A working copy can include unpublished changes and new tests. Keeping those changes in one place allows the next review to inspect them. The loop distinguishes a separate evidence pass in the same session from a genuinely independent reviewer and checks the published head again after any authorized update.
 

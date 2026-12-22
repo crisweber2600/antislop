@@ -23,7 +23,8 @@ FIX_SLOP = SKILLS + "pstack-fix-slop/"
 VERIFY = SKILLS + "pstack-verify-fix/"
 LOOP = SKILLS + "pstack-pr-loop/"
 REGRESSION = SKILLS + "pstack-regression/"
-FOLDERS = (MAIN, SLOP, FIX_PR, FIX_SLOP, VERIFY, REGRESSION, LOOP)
+FIX_REGRESSION = SKILLS + "pstack-fix-regression/"
+FOLDERS = (MAIN, SLOP, FIX_PR, FIX_SLOP, VERIFY, REGRESSION, FIX_REGRESSION, LOOP)
 EXAMPLE = "examples/flask-5650.json"
 CODE_EXAMPLE = "examples/click-3021.json"
 FILES = [
@@ -33,7 +34,7 @@ FILES = [
     LOOP + "LICENSE-cursor-team-kit",
 ]
 LOOP_FILES = ["START-HERE.md", *(name for name in FILES if name.startswith(LOOP))]
-REGRESSION_FILES = ["REGRESSION.md", *(name for name in FILES if name.startswith(REGRESSION))]
+REGRESSION_FILES = ["REGRESSION.md", *(name for name in FILES if name.startswith((REGRESSION, FIX_REGRESSION)))]
 
 
 def build(files=FILES):
@@ -65,11 +66,15 @@ def check_skills(base, files=FILES):
         if f"@skills:{name} " not in guide:
             raise ValueError(f"missing invocation for {name}")
         triggers = [line for line in header[1].splitlines() if line.lstrip().startswith("triggers:")]
-        if path in (FIX_PR, FIX_SLOP, REGRESSION, LOOP) and triggers != ['triggers: ["user"]']:
+        if path in (FIX_PR, FIX_SLOP, REGRESSION, FIX_REGRESSION, LOOP) and triggers != ['triggers: ["user"]']:
             raise ValueError(f"missing explicit invocation for {name}")
         bodies[path] = header[2]
     if not bodies:
         raise ValueError("missing skills in package")
+    if REGRESSION in bodies or FIX_REGRESSION in bodies:
+        for path in (REGRESSION, FIX_REGRESSION):
+            if path not in bodies or path + "LICENSE" not in files:
+                raise ValueError("incomplete regression skill pair")
     if files != FILES:
         return
     for review, repair, count in ((MAIN, FIX_PR, 24), (SLOP, FIX_SLOP, 7)):

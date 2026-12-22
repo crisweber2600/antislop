@@ -109,7 +109,9 @@ def render() -> str:
     regression = skill("regression")
     blocks = {
         "blast_radius": procedure(regression, "## Blast radius", 4),
+        "execution": procedure(regression, "## Run the affected behavior", 4),
         "regression": procedure(regression, "## Regression proof", 5),
+        "fix_regression": procedure(skill("fix-regression"), "## Repair a reproduced regression", 3),
         "engineering": table(review, "## Weigh every principle",
                              ["ID", "PStack principle", "Weight", "When it applies and what to check"],
                              PRINCIPLES),
